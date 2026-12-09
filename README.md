@@ -1,6 +1,8 @@
 # Claude Usage – Stream Deck plugin
 
-Shows how much of your Claude quota you have used in the 5-hour and 7-day windows, as a ring chart on a Stream Deck key. I didn't like the ones in Steam deck plugin store as they either didn't work properly or couldn't be configured the way I preferred. With this one, you can configure the 5-hour and 7-day limits on separate keys or both on the same key, and toggle between used and remaining as desired. See below for configuration options.
+Shows how much of your Claude quota you have used (or remaining) in the 5-hour and 7-day windows, as a ring chart on a Stream Deck key. 
+
+I didn't like the ones in Steam deck plugin store as they either didn't work properly or couldn't be configured the way I preferred. With this one, you can configure the 5-hour and 7-day limits on separate keys or both on the same key, and toggle between used and remaining as desired. See below for configuration options.
 
 ## Features
 
