@@ -3,17 +3,17 @@ import { normalize, renderKey } from "./render.js";
 import { UsageWatcher } from "./usage.js";
 
 const ACTION_UUID = "com.claudeusage.meter.usage";
-const REDRAW_INTERVAL_MS = 60_000; // nedräkningen till nollställning uppdateras varje minut
-const LONG_PRESS_MS = 600; // långt tryck = läs om filen nu
+const REDRAW_INTERVAL_MS = 60_000; // refresh the reset countdown every minute
+const LONG_PRESS_MS = 600; // long press = re-read the file now
 
 const log = streamDeck.logger.createScope("usage");
 
 class UsageAction extends SingletonAction {
 	manifestId = ACTION_UUID;
 
-	/** context-id -> { action, settings } för alla synliga knappar */
+	/** context id -> { action, settings } for every visible key */
 	visible = new Map();
-	/** context-id -> tidpunkt för keyDown */
+	/** context id -> time of keyDown */
 	pressedAt = new Map();
 	redrawTimer = null;
 
@@ -73,7 +73,7 @@ class UsageAction extends SingletonAction {
 			return;
 		}
 
-		// Kort tryck: växla mellan använt och återstående, och spara valet.
+		// Short press: toggle between used and remaining, and save the choice.
 		entry.settings = { ...entry.settings, mode: entry.settings.mode === "used" ? "remaining" : "used" };
 		await this.draw(entry);
 		await ev.action.setSettings(entry.settings);

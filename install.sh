@@ -1,5 +1,5 @@
 #!/bin/sh
-# Länkar in pluginet i Stream Deck och startar om appen (macOS).
+# Links the plugin into Stream Deck and restarts the app (macOS).
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -11,16 +11,16 @@ if [ ! -d "$HERE/$NAME/node_modules/@elgato/streamdeck" ]; then
 fi
 
 if [ -e "$DEST" ] && [ ! -L "$DEST" ]; then
-	echo "Det finns redan en installerad kopia (inte en länk): $DEST" >&2
-	echo "Ta bort den först om du vill använda den här mappen." >&2
+	echo "An installed copy already exists (not a link): $DEST" >&2
+	echo "Remove it first if you want to use this folder." >&2
 	exit 1
 fi
 ln -sfn "$HERE/$NAME" "$DEST"
-echo "Länkat: $DEST -> $HERE/$NAME"
+echo "Linked: $DEST -> $HERE/$NAME"
 
 osascript -e 'quit app "Elgato Stream Deck"' 2>/dev/null || true
-# Vänta tills appen verkligen har stängts (max 20 s), annars ignoreras "open".
+# Wait until the app has actually quit (max 20 s), otherwise "open" is ignored.
 i=0
 while pgrep -x "Stream Deck" >/dev/null && [ $i -lt 20 ]; do sleep 1; i=$((i + 1)); done
 open -a "Elgato Stream Deck"
-echo "Stream Deck startas om. Leta efter kategorin \"Claude\" i åtgärdslistan."
+echo "Restarting Stream Deck. Look for the \"Claude\" category in the action list."

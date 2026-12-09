@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
 	<meta charset="utf-8" />
-	<title>Claude-användning</title>
+	<title>Claude Usage</title>
 	<style>
 		:root { color-scheme: dark; }
 		body {
@@ -29,44 +29,44 @@
 </head>
 <body>
 	<div class="row">
-		<label for="window">Visa</label>
+		<label for="window">Show</label>
 		<select id="window">
-			<option value="5h">5 timmar</option>
-			<option value="7d">7 dagar</option>
-			<option value="both">Båda</option>
+			<option value="5h">5 hours</option>
+			<option value="7d">7 days</option>
+			<option value="both">Both</option>
 		</select>
 	</div>
 	<div class="row">
-		<label for="mode">Läge</label>
+		<label for="mode">Mode</label>
 		<select id="mode">
-			<option value="used">Använt</option>
-			<option value="remaining">Återstående</option>
+			<option value="used">Used</option>
+			<option value="remaining">Remaining</option>
 		</select>
 	</div>
 	<div class="row">
-		<label for="showReset">Tid till nollställning</label>
+		<label for="showReset">Time until reset</label>
 		<input type="checkbox" id="showReset" />
 	</div>
 
-	<h3>Färger</h3>
+	<h3>Colors</h3>
 	<div class="row">
-		<label for="gradient">Toning</label>
+		<label for="gradient">Gradient</label>
 		<input type="checkbox" id="gradient" />
 	</div>
 	<div class="row" data-for="5h">
-		<label for="color5h">5h-diagram</label>
+		<label for="color5h">5h ring</label>
 		<input type="color" id="color5h" /><span class="hex" id="color5h-hex"></span>
 	</div>
 	<div class="row" data-for="7d">
-		<label for="color7d">7d-diagram</label>
+		<label for="color7d">7d ring</label>
 		<input type="color" id="color7d" /><span class="hex" id="color7d-hex"></span>
 	</div>
 	<div class="row">
-		<label for="trackColor">Bakgrund i diagram</label>
+		<label for="trackColor">Ring track</label>
 		<input type="color" id="trackColor" /><span class="hex" id="trackColor-hex"></span>
 	</div>
 	<div class="row">
-		<label for="bgColor">Knappbakgrund</label>
+		<label for="bgColor">Key background</label>
 		<input type="color" id="bgColor" /><span class="hex" id="bgColor-hex"></span>
 	</div>
 	<div class="row">
@@ -75,12 +75,12 @@
 	</div>
 	<div class="row">
 		<label></label>
-		<button id="resetColors" type="button">Återställ färger</button>
+		<button id="resetColors" type="button">Reset colors</button>
 	</div>
 
 	<div class="hint">
-		Kort tryck växlar mellan använt och återstående.<br />
-		Långt tryck hämtar ny data direkt.
+		Short press toggles between used and remaining.<br />
+		Long press re-reads the usage data.
 	</div>
 
 	<script>
@@ -105,7 +105,7 @@
 				$(k).value = settings[k].toLowerCase().slice(0, 7);
 				$(`${k}-hex`).textContent = settings[k].toUpperCase();
 			}
-			// Visa bara färgvalen som används i det valda fönstret.
+			// Only show the color pickers used by the selected window.
 			document.querySelectorAll("[data-for]").forEach((el) => {
 				el.classList.toggle("hidden", settings.window !== "both" && el.dataset.for !== settings.window);
 			});
@@ -130,7 +130,7 @@
 			save();
 		});
 
-		// Anropas av Stream Deck när panelen öppnas.
+		// Called by Stream Deck when the panel opens.
 		window.connectElgatoStreamDeckSocket = function (port, uuid, registerEvent, _info, actionInfo) {
 			context = uuid;
 			try {
@@ -142,7 +142,7 @@
 			ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid }));
 			ws.onmessage = (msg) => {
 				const data = JSON.parse(msg.data);
-				// Pluginet sparar nytt läge när knappen trycks; spegla det här.
+				// The plugin saves a new mode when the key is pressed; mirror it here.
 				if (data.event === "didReceiveSettings") {
 					settings = { ...DEFAULTS, ...(data.payload.settings || {}) };
 					render();

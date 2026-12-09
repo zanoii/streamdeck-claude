@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Statusradsskript för Claude Code.
-// Läser JSON från stdin, sparar rate_limits (5h/7d) i en fil som Stream Deck-pluginet läser,
-// och skriver en kort statusrad, t.ex. "5h 34% · 7d 71%".
+// Status line script for Claude Code.
+// Reads JSON from stdin, saves rate_limits (5h/7d) to a file that the Stream Deck plugin reads,
+// and prints a short status line, e.g. "5h 34% · 7d 71%".
 //
-// Fönster som saknas i indata behålls från förra gången (Claude Code skickar dem oberoende av varandra).
+// Windows missing from the input are kept from last time (Claude Code sends them independently).
 
 import { readFileSync, renameSync, writeFileSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -40,7 +40,7 @@ process.stdin.on("end", () => {
 			mkdirSync(dirname(OUT), { recursive: true });
 			const tmp = `${OUT}.${process.pid}.tmp`;
 			writeFileSync(tmp, JSON.stringify(out));
-			renameSync(tmp, OUT); // atomiskt, så pluginet aldrig läser en halv fil
+			renameSync(tmp, OUT); // atomic, so the plugin never reads a half-written file
 		} catch {}
 	}
 

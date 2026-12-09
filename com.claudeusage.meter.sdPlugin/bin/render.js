@@ -1,4 +1,4 @@
-// Ritar knappens bild som SVG (144×144) med ringdiagram (donut), valfritt med toning.
+// Draws the key image as SVG (144×144) with ring (donut) charts, optionally with a gradient.
 
 import { ErrorCode } from "./usage.js";
 
@@ -18,7 +18,7 @@ const SIZE = 144;
 const FONT = "-apple-system, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif";
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
-/** Slår ihop sparade inställningar med standardvärden och validerar dem. */
+/** Merges saved settings with defaults and validates them. */
 export function normalize(settings = {}) {
 	const s = { ...DEFAULTS };
 	if (["5h", "7d", "both"].includes(settings.window)) s.window = settings.window;
@@ -38,7 +38,7 @@ function text(x, y, size, fill, content, { weight = 600, opacity = 1, anchor = "
 	return `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" fill-opacity="${opacity}" text-anchor="${anchor}">${esc(content)}</text>`;
 }
 
-// ---------- färger ----------
+// ---------- colors ----------
 
 function toRgb(hex) {
 	let h = hex.slice(1);
@@ -48,23 +48,24 @@ function toRgb(hex) {
 
 const toHex = (rgb) => `#${rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("")}`;
 
-/** Blandar a mot b med andelen t (0..1). */
+/** Mixes a toward b by the fraction t (0..1). */
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
-/** Start- och slutfärg för toningen: mörkare vid start, ljusare vid spetsen. */
+/** Gradient start and end colors: darker at the start, lighter at the tip. */
 function gradientStops(color) {
 	const c = toRgb(color);
 	return [mix(c, [0, 0, 0], 0.45), mix(c, [255, 255, 255], 0.18)];
 }
 
-// ---------- ringar ----------
+// ---------- rings ----------
 
 const point = (cx, cy, r, a) => [(cx + r * Math.cos(a)).toFixed(2), (cy + r * Math.sin(a)).toFixed(2)];
 const TOP = -Math.PI / 2;
 
 /**
- * Ring som börjar kl. 12 och går medurs, med rundade ändar.
- * Med toning ritas bågen som många korta segment vars färg går från mörk till ljus.
+ * Ring that starts at 12 o'clock and runs clockwise, with rounded ends.
+ * With a gradient, the arc is drawn as many short segments whose color goes from dark to light
+ * (SVG has no conic gradients).
  */
 function donut(cx, cy, r, width, fraction, color, track, gradient) {
 	const f = Math.min(1, Math.max(0, fraction));
@@ -75,7 +76,7 @@ function donut(cx, cy, r, width, fraction, color, track, gradient) {
 	const [c0, c1] = gradient ? gradientStops(color) : [toRgb(color), toRgb(color)];
 	const capR = (width / 2).toFixed(2);
 
-	// Rund start (dras först, så att en hel ring får sin ljusa spets ovanpå).
+	// Round start cap (drawn first, so a full ring gets its light tip on top).
 	const [sx, sy] = point(cx, cy, r, TOP);
 	out += `<circle cx="${sx}" cy="${sy}" r="${capR}" fill="${toHex(c0)}"/>`;
 
@@ -87,7 +88,7 @@ function donut(cx, cy, r, width, fraction, color, track, gradient) {
 			out += `<path d="M${sx} ${sy} A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${ex} ${ey}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
 		}
 	} else {
-		// ~2,5° per segment; liten överlappning döljer sömmar.
+		// ~2.5° per segment; a small overlap hides seams.
 		const n = Math.max(2, Math.ceil(f * 144));
 		const step = total / n;
 		const overlap = Math.min(step * 0.6, 0.02);
@@ -101,13 +102,13 @@ function donut(cx, cy, r, width, fraction, color, track, gradient) {
 		}
 	}
 
-	// Rund spets.
+	// Round tip cap.
 	const [ex, ey] = point(cx, cy, r, TOP + total);
 	out += `<circle cx="${ex}" cy="${ey}" r="${capR}" fill="${toHex(c1)}"/>`;
 	return out;
 }
 
-// ---------- text och layout ----------
+// ---------- text and layout ----------
 
 /** "42m", "2h13m", "3d4h" */
 export function formatCountdown(resetsAt, now = Date.now()) {
@@ -119,12 +120,12 @@ export function formatCountdown(resetsAt, now = Date.now()) {
 	return `${Math.floor(h / 24)}d${h % 24}h`;
 }
 
-const MODE_LABEL = { used: "använt", remaining: "kvar" };
+const MODE_LABEL = { used: "used", remaining: "left" };
 
 const ERROR_LINES = {
-	// Filen skapas först när Claude Code har fått ett svar med statusraden påslagen.
-	[ErrorCode.NO_FILE]: ["Starta", "Claude Code"],
-	[ErrorCode.BAD_FILE]: ["Okänd", "data"],
+	// The file is created once Claude Code has received a response with the status line turned on.
+	[ErrorCode.NO_FILE]: ["Start", "Claude Code"],
+	[ErrorCode.BAD_FILE]: ["Unknown", "data"],
 };
 
 function wrap(s, body) {
@@ -137,14 +138,14 @@ function renderMessage(s, lines) {
 }
 
 function valueFor(win, mode) {
-	// Har fönstret nollställts sedan datan hämtades är förbrukningen 0.
+	// If the window has reset since the data was read, usage is 0.
 	const used = win.resetsAt && win.resetsAt <= Date.now() ? 0 : win.used;
 	return mode === "remaining" ? 100 - used : used;
 }
 
 const pct = (v) => `${Math.round(v)}%`;
 
-/** En ring med procenten i mitten. */
+/** One ring with the percentage in the middle. */
 function renderSingle(s, win, label, color) {
 	const v = valueFor(win, s.mode);
 	const sub = [label, MODE_LABEL[s.mode], s.showReset ? formatCountdown(win.resetsAt) : ""].filter(Boolean).join(" · ");
@@ -155,7 +156,7 @@ function renderSingle(s, win, label, color) {
 	);
 }
 
-/** Yttre ring = 5h, inre ring = 7d, procenten för båda i mitten. */
+/** Outer ring = 5h, inner ring = 7d, both percentages in the middle. */
 function renderBoth(s, data) {
 	const cx = 72, cy = 62;
 	const ringFor = (win, r, color) => donut(cx, cy, r, 11, win ? valueFor(win, s.mode) / 100 : 0, color, s.trackColor, s.gradient);
@@ -178,13 +179,13 @@ function renderBoth(s, data) {
 	);
 }
 
-/** Liten röd prick när senaste läsningen misslyckades och bilden visar äldre data. */
+/** Small red dot when the last read failed and the key shows older data. */
 const staleDot = () => `<circle cx="134" cy="10" r="5" fill="#E5484D"/>`;
 
 /**
- * @param {object} settings  Knappens inställningar (normaliseras här).
+ * @param {object} settings  The key's settings (normalized here).
  * @param {{data:any, error:string|null, loading:boolean}} state
- * @returns {string} data-URL för setImage
+ * @returns {string} data URL for setImage
  */
 export function renderKey(settings, state) {
 	const s = normalize(settings);
@@ -192,7 +193,7 @@ export function renderKey(settings, state) {
 	let svg;
 
 	if (!data) {
-		svg = renderMessage(s, loading ? ["Läser…"] : (ERROR_LINES[error] ?? ["Fel"]));
+		svg = renderMessage(s, loading ? ["Reading…"] : (ERROR_LINES[error] ?? ["Error"]));
 	} else if (s.window === "both") {
 		svg = wrap(s, renderBoth(s, data) + (error ? staleDot() : ""));
 	} else {
@@ -200,7 +201,7 @@ export function renderKey(settings, state) {
 		const win = is5h ? data.fiveHour : data.sevenDay;
 		svg = win
 			? wrap(s, renderSingle(s, win, s.window, is5h ? s.color5h : s.color7d) + (error ? staleDot() : ""))
-			: renderMessage(s, ["Ingen", `${s.window}-data`]);
+			: renderMessage(s, ["No", `${s.window} data`]);
 	}
 
 	return `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;

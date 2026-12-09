@@ -1,7 +1,7 @@
-// Läser Claude-användning (5h- och 7d-fönster) från ~/.claude/streamdeck-usage.json.
+// Reads Claude usage (5h and 7d windows) from ~/.claude/streamdeck-usage.json.
 //
-// Filen skrivs av statusradsskriptet (statusline/claude-usage-statusline.mjs) med de
-// rate_limits som Claude Code själv skickar till statusraden. Inga API-anrop, ingen token.
+// The file is written by the status line script (statusline/claude-usage-statusline.mjs) with the
+// rate_limits that Claude Code itself passes to the status line. No network requests, no credentials.
 
 import { unwatchFile, watchFile } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -11,7 +11,7 @@ import { join } from "node:path";
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
 export const STATUS_FILE = process.env.CLAUDE_USAGE_FILE || join(CLAUDE_DIR, "streamdeck-usage.json");
 
-/** Felkoder som visas på knappen. */
+/** Error codes shown on the key. */
 export const ErrorCode = {
 	NO_FILE: "no_file",
 	BAD_FILE: "bad_file",
@@ -33,7 +33,7 @@ function parseWindow(w) {
 }
 
 /**
- * Läser filen från statusradsskriptet.
+ * Reads the file written by the status line script.
  * @returns {Promise<{fiveHour: {used:number,resetsAt:number|null}|null, sevenDay: {used:number,resetsAt:number|null}|null, fetchedAt:number}>}
  */
 export async function readUsage() {
@@ -41,23 +41,23 @@ export async function readUsage() {
 	try {
 		text = await readFile(STATUS_FILE, "utf8");
 	} catch (e) {
-		throw new UsageError(ErrorCode.NO_FILE, `${STATUS_FILE} saknas (${e.code ?? e.message})`);
+		throw new UsageError(ErrorCode.NO_FILE, `${STATUS_FILE} is missing (${e.code ?? e.message})`);
 	}
 	let raw;
 	try {
 		raw = JSON.parse(text);
 	} catch {
-		throw new UsageError(ErrorCode.BAD_FILE, `${STATUS_FILE} är inte giltig JSON`);
+		throw new UsageError(ErrorCode.BAD_FILE, `${STATUS_FILE} is not valid JSON`);
 	}
 	const fiveHour = parseWindow(raw.five_hour);
 	const sevenDay = parseWindow(raw.seven_day);
-	if (!fiveHour && !sevenDay) throw new UsageError(ErrorCode.BAD_FILE, `${STATUS_FILE} saknar användningsdata`);
+	if (!fiveHour && !sevenDay) throw new UsageError(ErrorCode.BAD_FILE, `${STATUS_FILE} has no usage data`);
 	return { fiveHour, sevenDay, fetchedAt: (raw.updated_at ?? 0) * 1000 };
 }
 
 /**
- * Delad läsare åt alla knappar: bevakar filen och läser om den när den ändras,
- * bara medan minst en knapp syns.
+ * Shared reader for all keys: watches the file and re-reads it when it changes,
+ * only while at least one key is visible.
  */
 export class UsageWatcher {
 	/** @param {{onUpdate:(state)=>void, log?:{info:Function,warn:Function}}} opts */
@@ -71,7 +71,7 @@ export class UsageWatcher {
 
 	start() {
 		if (this.onFileChange) return;
-		// Filen ersätts atomiskt av skriptet, så watchFile (stat-polling) – inte watch.
+		// The script replaces the file atomically, so use watchFile (stat polling), not watch.
 		this.onFileChange = () => this.refresh();
 		watchFile(STATUS_FILE, { interval: 3_000 }, this.onFileChange);
 		this.refresh();
@@ -83,7 +83,7 @@ export class UsageWatcher {
 		this.onFileChange = null;
 	}
 
-	/** Läser filen nu (aldrig två läsningar samtidigt). */
+	/** Reads the file now (never two reads at once). */
 	refresh() {
 		this.inFlight ??= (async () => {
 			try {

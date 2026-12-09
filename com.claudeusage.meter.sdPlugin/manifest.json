@@ -3,7 +3,7 @@
 	"Name": "Claude Usage",
 	"Version": "1.0.0.0",
 	"Author": "Claude Usage",
-	"Description": "Visar Claude-användning (5h / 7d) som cirkeldiagram. Tryck för att växla mellan använt och återstående.",
+	"Description": "Shows Claude usage (5h / 7d) as a ring chart. Press to toggle between used and remaining.",
 	"Category": "Claude",
 	"CategoryIcon": "imgs/category",
 	"Icon": "imgs/plugin",
@@ -15,20 +15,28 @@
 		"Debug": "enabled"
 	},
 	"OS": [
-		{ "Platform": "mac", "MinimumVersion": "12" },
-		{ "Platform": "windows", "MinimumVersion": "10" }
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		},
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
 	],
 	"Software": {
 		"MinimumVersion": "7.1"
 	},
 	"Actions": [
 		{
-			"Name": "Claude-användning",
+			"Name": "Claude Usage",
 			"UUID": "com.claudeusage.meter.usage",
 			"Icon": "imgs/action",
-			"Tooltip": "Visar 5h/7d-användning. Tryck för att växla använt/kvar.",
+			"Tooltip": "Shows 5h/7d usage. Press to toggle used/remaining.",
 			"PropertyInspectorPath": "ui/usage.html",
-			"Controllers": ["Keypad"],
+			"Controllers": [
+				"Keypad"
+			],
 			"SupportedInMultiActions": false,
 			"States": [
 				{

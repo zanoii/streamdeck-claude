@@ -12,8 +12,6 @@ Shows how much of your Claude quota you have used in the 5-hour and 7-day window
 - Shows time left until each window resets (can be turned off).
 - A red dot in the corner means the last read failed and the key is showing older data.
 
-The key labels and the settings panel are in Swedish.
-
 ## Requirements
 
 - Stream Deck 7.1 or later.
@@ -26,7 +24,7 @@ The key labels and the settings panel are in Swedish.
 ./install.sh
 ```
 
-The script links `com.claudeusage.meter.sdPlugin` into Stream Deck's plugin folder and restarts the app (macOS). Then drag the **Claude-användning** action (category *Claude*) onto a key.
+The script links `com.claudeusage.meter.sdPlugin` into Stream Deck's plugin folder and restarts the app (macOS). Then drag the **Claude Usage** action (category *Claude*) onto a key.
 
 ## How it works
 
@@ -43,7 +41,7 @@ Add this to `~/.claude/settings.json`:
 
 The data only updates while you use Claude Code. Usage on claude.ai shows up the next time Claude Code gets a response. If a window has reset since then, the key shows 0 %.
 
-The plugin makes no network requests and reads no credentials. Until the file exists, the key shows *Starta Claude Code* ("Start Claude Code").
+The plugin makes no network requests and reads no credentials. Until the file exists, the key shows *Start Claude Code*.
 
 Set `CLAUDE_CONFIG_DIR` or `CLAUDE_USAGE_FILE` to keep the file somewhere else.
 
