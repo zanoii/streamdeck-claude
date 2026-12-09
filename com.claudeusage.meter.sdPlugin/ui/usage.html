@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+	<meta charset="utf-8" />
+	<title>Claude-användning</title>
+	<style>
+		:root { color-scheme: dark; }
+		body {
+			margin: 0; padding: 8px 12px 12px;
+			font: 12px -apple-system, "Segoe UI", sans-serif;
+			color: #d8d8d8; background: transparent;
+		}
+		.row { display: flex; align-items: center; min-height: 30px; gap: 8px; }
+		.row > label:first-child { flex: 0 0 120px; color: #969696; }
+		select, button {
+			flex: 1; height: 26px; padding: 0 6px; border: 0; border-radius: 3px;
+			background: #3d3d3d; color: #d8d8d8; font: inherit;
+		}
+		button { cursor: pointer; }
+		button:hover { background: #4a4a4a; }
+		input[type="color"] {
+			width: 44px; height: 24px; padding: 0; border: 1px solid #555; border-radius: 3px; background: none; cursor: pointer;
+		}
+		.hex { font-family: ui-monospace, Menlo, monospace; color: #969696; }
+		h3 { margin: 14px 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #777; }
+		.hint { margin-top: 12px; color: #7a7a7a; line-height: 1.45; }
+		.hidden { display: none; }
+	</style>
+</head>
+<body>
+	<div class="row">
+		<label for="window">Visa</label>
+		<select id="window">
+			<option value="5h">5 timmar</option>
+			<option value="7d">7 dagar</option>
+			<option value="both">Båda</option>
+		</select>
+	</div>
+	<div class="row">
+		<label for="mode">Läge</label>
+		<select id="mode">
+			<option value="used">Använt</option>
+			<option value="remaining">Återstående</option>
+		</select>
+	</div>
+	<div class="row">
+		<label for="showReset">Tid till nollställning</label>
+		<input type="checkbox" id="showReset" />
+	</div>
+
+	<h3>Färger</h3>
+	<div class="row">
+		<label for="gradient">Toning</label>
+		<input type="checkbox" id="gradient" />
+	</div>
+	<div class="row" data-for="5h">
+		<label for="color5h">5h-diagram</label>
+		<input type="color" id="color5h" /><span class="hex" id="color5h-hex"></span>
+	</div>
+	<div class="row" data-for="7d">
+		<label for="color7d">7d-diagram</label>
+		<input type="color" id="color7d" /><span class="hex" id="color7d-hex"></span>
+	</div>
+	<div class="row">
+		<label for="trackColor">Bakgrund i diagram</label>
+		<input type="color" id="trackColor" /><span class="hex" id="trackColor-hex"></span>
+	</div>
+	<div class="row">
+		<label for="bgColor">Knappbakgrund</label>
+		<input type="color" id="bgColor" /><span class="hex" id="bgColor-hex"></span>
+	</div>
+	<div class="row">
+		<label for="textColor">Text</label>
+		<input type="color" id="textColor" /><span class="hex" id="textColor-hex"></span>
+	</div>
+	<div class="row">
+		<label></label>
+		<button id="resetColors" type="button">Återställ färger</button>
+	</div>
+
+	<div class="hint">
+		Kort tryck växlar mellan använt och återstående.<br />
+		Långt tryck hämtar ny data direkt.
+	</div>
+
+	<script>
+		const DEFAULTS = {
+			window: "5h", mode: "used", showReset: true, gradient: true,
+			color5h: "#D97757", color7d: "#6A9BCC", trackColor: "#333333", bgColor: "#000000", textColor: "#FFFFFF",
+		};
+		const COLOR_KEYS = ["color5h", "color7d", "trackColor", "bgColor", "textColor"];
+
+		let ws = null;
+		let context = null;
+		let settings = { ...DEFAULTS };
+
+		const $ = (id) => document.getElementById(id);
+
+		function render() {
+			$("window").value = settings.window;
+			$("mode").value = settings.mode;
+			$("showReset").checked = settings.showReset !== false;
+			$("gradient").checked = settings.gradient !== false;
+			for (const k of COLOR_KEYS) {
+				$(k).value = settings[k].toLowerCase().slice(0, 7);
+				$(`${k}-hex`).textContent = settings[k].toUpperCase();
+			}
+			// Visa bara färgvalen som används i det valda fönstret.
+			document.querySelectorAll("[data-for]").forEach((el) => {
+				el.classList.toggle("hidden", settings.window !== "both" && el.dataset.for !== settings.window);
+			});
+		}
+
+		function save() {
+			render();
+			if (ws?.readyState === WebSocket.OPEN) {
+				ws.send(JSON.stringify({ event: "setSettings", context, payload: settings }));
+			}
+		}
+
+		$("window").addEventListener("change", (e) => { settings.window = e.target.value; save(); });
+		$("mode").addEventListener("change", (e) => { settings.mode = e.target.value; save(); });
+		$("showReset").addEventListener("change", (e) => { settings.showReset = e.target.checked; save(); });
+		$("gradient").addEventListener("change", (e) => { settings.gradient = e.target.checked; save(); });
+		for (const k of COLOR_KEYS) {
+			$(k).addEventListener("input", (e) => { settings[k] = e.target.value.toUpperCase(); save(); });
+		}
+		$("resetColors").addEventListener("click", () => {
+			for (const k of COLOR_KEYS) settings[k] = DEFAULTS[k];
+			save();
+		});
+
+		// Anropas av Stream Deck när panelen öppnas.
+		window.connectElgatoStreamDeckSocket = function (port, uuid, registerEvent, _info, actionInfo) {
+			context = uuid;
+			try {
+				settings = { ...DEFAULTS, ...(JSON.parse(actionInfo).payload.settings || {}) };
+			} catch {}
+			render();
+
+			ws = new WebSocket(`ws://127.0.0.1:${port}`);
+			ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid }));
+			ws.onmessage = (msg) => {
+				const data = JSON.parse(msg.data);
+				// Pluginet sparar nytt läge när knappen trycks; spegla det här.
+				if (data.event === "didReceiveSettings") {
+					settings = { ...DEFAULTS, ...(data.payload.settings || {}) };
+					render();
+				}
+			};
+		};
+
+		render();
+	</script>
+</body>
+</html>

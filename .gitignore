@@ -1,0 +1,10 @@
+# Beroenden (installeras av install.sh / npm install)
+node_modules/
+
+# Stream Deck-loggar
+com.claudeusage.meter.sdPlugin/logs/
+
+# Lokalt minne från Remember-pluginet
+.remember/
+
+.DS_Store

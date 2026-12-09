@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+// Statusradsskript för Claude Code.
+// Läser JSON från stdin, sparar rate_limits (5h/7d) i en fil som Stream Deck-pluginet läser,
+// och skriver en kort statusrad, t.ex. "5h 34% · 7d 71%".
+//
+// Fönster som saknas i indata behålls från förra gången (Claude Code skickar dem oberoende av varandra).
+
+import { readFileSync, renameSync, writeFileSync, mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
+const OUT = process.env.CLAUDE_USAGE_FILE || join(homedir(), ".claude", "streamdeck-usage.json");
+
+let input = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (c) => (input += c));
+process.stdin.on("end", () => {
+	let rl;
+	try {
+		rl = JSON.parse(input).rate_limits;
+	} catch {
+		return;
+	}
+
+	const pick = (w) =>
+		w && typeof w.used_percentage === "number" ? { used_percentage: w.used_percentage, resets_at: w.resets_at ?? null } : null;
+	const fresh = { five_hour: pick(rl?.five_hour), seven_day: pick(rl?.seven_day) };
+
+	if (fresh.five_hour || fresh.seven_day) {
+		let prev = {};
+		try {
+			prev = JSON.parse(readFileSync(OUT, "utf8"));
+		} catch {}
+		const out = {
+			five_hour: fresh.five_hour ?? prev.five_hour ?? null,
+			seven_day: fresh.seven_day ?? prev.seven_day ?? null,
+			updated_at: Math.floor(Date.now() / 1000),
+		};
+		try {
+			mkdirSync(dirname(OUT), { recursive: true });
+			const tmp = `${OUT}.${process.pid}.tmp`;
+			writeFileSync(tmp, JSON.stringify(out));
+			renameSync(tmp, OUT); // atomiskt, så pluginet aldrig läser en halv fil
+		} catch {}
+	}
+
+	const fmt = (label, w) => (w ? `${label} ${Math.round(w.used_percentage)}%` : null);
+	process.stdout.write([fmt("5h", fresh.five_hour), fmt("7d", fresh.seven_day)].filter(Boolean).join(" · "));
+});
