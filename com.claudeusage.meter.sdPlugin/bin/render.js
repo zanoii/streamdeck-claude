@@ -122,11 +122,9 @@ export function formatCountdown(resetsAt, now = Date.now()) {
 const MODE_LABEL = { used: "använt", remaining: "kvar" };
 
 const ERROR_LINES = {
-	[ErrorCode.NO_LOGIN]: ["Logga in", "i Claude", "Code"],
-	[ErrorCode.EXPIRED]: ["Starta", "Claude Code", "igen"],
-	[ErrorCode.NETWORK]: ["Nätverks-", "fel"],
-	[ErrorCode.RATE_LIMIT]: ["För många", "anrop"],
-	[ErrorCode.BAD_RESPONSE]: ["Okänt", "svar"],
+	// Filen skapas först när Claude Code har fått ett svar med statusraden påslagen.
+	[ErrorCode.NO_FILE]: ["Starta", "Claude Code"],
+	[ErrorCode.BAD_FILE]: ["Okänd", "data"],
 };
 
 function wrap(s, body) {
@@ -180,12 +178,12 @@ function renderBoth(s, data) {
 	);
 }
 
-/** Liten röd prick när visad data är gammal på grund av ett fel. */
+/** Liten röd prick när senaste läsningen misslyckades och bilden visar äldre data. */
 const staleDot = () => `<circle cx="134" cy="10" r="5" fill="#E5484D"/>`;
 
 /**
  * @param {object} settings  Knappens inställningar (normaliseras här).
- * @param {{data:any, error:string|null, loading:boolean, retryAt?:number|null}} state
+ * @param {{data:any, error:string|null, loading:boolean}} state
  * @returns {string} data-URL för setImage
  */
 export function renderKey(settings, state) {
@@ -194,9 +192,7 @@ export function renderKey(settings, state) {
 	let svg;
 
 	if (!data) {
-		let lines = loading ? ["Hämtar…"] : (ERROR_LINES[error] ?? ["Fel"]);
-		if (!loading && state.retryAt) lines = [...lines, `igen om ${formatCountdown(state.retryAt)}`];
-		svg = renderMessage(s, lines);
+		svg = renderMessage(s, loading ? ["Läser…"] : (ERROR_LINES[error] ?? ["Fel"]));
 	} else if (s.window === "both") {
 		svg = wrap(s, renderBoth(s, data) + (error ? staleDot() : ""));
 	} else {

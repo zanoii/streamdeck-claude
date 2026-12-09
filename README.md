@@ -1,65 +1,60 @@
-# Claude Usage – Stream Deck-plugin
+# Claude Usage – Stream Deck plugin
 
-Visar hur mycket av din Claude-kvot du har använt i 5-timmars- och 7-dagarsfönstret, som ringdiagram på en Stream Deck-knapp.
+Shows how much of your Claude quota you have used in the 5-hour and 7-day windows, as a ring chart on a Stream Deck key.
 
-## Funktioner
+## Features
 
-- **Visa:** 5h, 7d eller båda (5h som yttre ring, 7d som inre).
-- **Kort tryck:** växlar mellan *använt* och *återstående*. Valet sparas per knapp.
-- **Långt tryck** (≥ 0,6 s): hämtar ny data direkt. En bock visas om det gick bra, en varningstriangel om det misslyckades.
-- **Toning:** ringarna tonas från mörkare till ljusare (kan stängas av).
-- **Färger:** egen färg för 5h-diagrammet, 7d-diagrammet, diagrammets bakgrund, knappbakgrunden och texten.
-- Visar tid kvar till nollställning (kan stängas av).
-- Röd prick i hörnet betyder att senaste hämtningen misslyckades och att bilden visar äldre data.
+- **Display:** 5h, 7d or both (5h as the outer ring, 7d as the inner ring).
+- **Short press:** toggles between *used* and *remaining*. The choice is saved per key.
+- **Long press** (≥ 0.6 s): re-reads the data file immediately. A checkmark shows on success, a warning triangle on failure.
+- **Gradient:** rings fade from a darker to a lighter shade (can be turned off).
+- **Colors:** custom colors for the 5h ring, the 7d ring, the ring track, the key background and the text.
+- Shows time left until each window resets (can be turned off).
+- A red dot in the corner means the last read failed and the key is showing older data.
 
-## Krav
+The key labels and the settings panel are in Swedish.
 
-- Stream Deck 7.1 eller senare.
-- Att du är inloggad i Claude Code (`claude` → `/login`) med ett Pro- eller Max-konto.
+## Requirements
 
-## Installera
+- Stream Deck 7.1 or later.
+- Claude Code with a Pro, Max or Ultra plan, with the status line below turned on.
+- Node.js for the status line script.
+
+## Install
 
 ```sh
 ./install.sh
 ```
 
-Skriptet länkar `com.claudeusage.meter.sdPlugin` till Stream Decks pluginmapp och startar om appen. Dra sedan åtgärden **Claude-användning** (kategorin *Claude*) till en knapp.
+The script links `com.claudeusage.meter.sdPlugin` into Stream Deck's plugin folder and restarts the app (macOS). Then drag the **Claude-användning** action (category *Claude*) onto a key.
 
-Första gången frågar macOS om pluginet får läsa nyckelringsobjektet *Claude Code-credentials*. Välj **Tillåt alltid**.
+## How it works
 
-## Så fungerar det
+Claude Code passes `rate_limits.five_hour` and `rate_limits.seven_day` to status line scripts. This applies to Pro, Max and Ultra plans, after the first response in a session. The script `statusline/claude-usage-statusline.mjs` saves the numbers to `~/.claude/streamdeck-usage.json` and prints `5h 34% · 7d 71%` in the status line. The plugin watches the file and updates the key within about 3 seconds.
 
-### Huvudkälla: Claude Codes statusrad
-
-Claude Code skickar `rate_limits.five_hour` och `rate_limits.seven_day` till statusradsskript. Det gäller Pro-, Max- och Ultra-konton, efter första svaret i en session. Skriptet `statusline/claude-usage-statusline.mjs` sparar siffrorna i `~/.claude/streamdeck-usage.json` och visar `5h 34% · 7d 71%` i statusraden. Pluginet bevakar filen och uppdaterar knappen inom cirka 3 sekunder.
-
-Lägg till i `~/.claude/settings.json`:
+Add this to `~/.claude/settings.json`:
 
 ```json
 "statusLine": {
   "type": "command",
-  "command": "/opt/homebrew/bin/node /SÖKVÄG/TILL/streamdeck-claude/statusline/claude-usage-statusline.mjs"
+  "command": "/opt/homebrew/bin/node /PATH/TO/streamdeck-claude/statusline/claude-usage-statusline.mjs"
 }
 ```
 
-Datan uppdateras bara medan Claude Code används. Användning i claude.ai syns först nästa gång Claude Code får ett svar. Om ett fönster har nollställts sedan dess visar knappen 0 %.
+The data only updates while you use Claude Code. Usage on claude.ai shows up the next time Claude Code gets a response. If a window has reset since then, the key shows 0 %.
 
-### Reserv: API
+The plugin makes no network requests and reads no credentials. Until the file exists, the key shows *Starta Claude Code* ("Start Claude Code").
 
-Om filen saknas använder pluginet `https://api.anthropic.com/api/oauth/usage` med Claude Codes OAuth-token från nyckelringen. På Windows och Linux läses token från `~/.claude/.credentials.json`.
+Set `CLAUDE_CONFIG_DIR` or `CLAUDE_USAGE_FILE` to keep the file somewhere else.
 
-- Endpointen är inte dokumenterad och stryper hårt med `429 rate_limit_error`.
-- Pluginet hämtar därför var 5:e minut. Efter ett 429 väntar det 5, 10, 20 och sedan högst 30 minuter.
-- Token skickas bara till api.anthropic.com och förnyas aldrig av pluginet, så Claude Code loggas inte ut.
-- Ingen hämtning sker när ingen knapp syns.
+## Files
 
-## Filer
-
-| Fil | Innehåll |
+| File | Contents |
 |---|---|
-| `bin/plugin.js` | Åtgärden: knapptryck, inställningar, uppritning |
-| `bin/usage.js` | Läser token, hämtar och tolkar användningsdata, delad poller |
-| `bin/render.js` | Ritar knappen som SVG (cirkeldiagram) |
-| `ui/usage.html` | Inställningspanelen i Stream Deck-appen |
+| `bin/plugin.js` | The action: key presses, settings, drawing |
+| `bin/usage.js` | Reads and watches the data file |
+| `bin/render.js` | Draws the key as SVG (ring chart with gradient) |
+| `ui/usage.html` | Settings panel in the Stream Deck app |
+| `statusline/claude-usage-statusline.mjs` | Status line script that writes the data file |
 
-Loggar finns i `com.claudeusage.meter.sdPlugin/logs/`.
+Logs are in `com.claudeusage.meter.sdPlugin/logs/`.

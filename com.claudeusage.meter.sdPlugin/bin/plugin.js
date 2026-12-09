@@ -1,11 +1,10 @@
 import streamDeck, { SingletonAction } from "@elgato/streamdeck";
 import { normalize, renderKey } from "./render.js";
-import { UsagePoller } from "./usage.js";
+import { UsageWatcher } from "./usage.js";
 
 const ACTION_UUID = "com.claudeusage.meter.usage";
-const POLL_INTERVAL_MS = 5 * 60_000; // API:t är hårt hastighetsbegränsat
 const REDRAW_INTERVAL_MS = 60_000; // nedräkningen till nollställning uppdateras varje minut
-const LONG_PRESS_MS = 600; // långt tryck = hämta nu
+const LONG_PRESS_MS = 600; // långt tryck = läs om filen nu
 
 const log = streamDeck.logger.createScope("usage");
 
@@ -18,14 +17,13 @@ class UsageAction extends SingletonAction {
 	pressedAt = new Map();
 	redrawTimer = null;
 
-	poller = new UsagePoller({
-		intervalMs: POLL_INTERVAL_MS,
+	usage = new UsageWatcher({
 		onUpdate: () => this.drawAll(),
 		log,
 	});
 
 	draw(entry) {
-		return entry.action.setImage(renderKey(entry.settings, this.poller.state)).catch((e) => log.warn(`setImage: ${e}`));
+		return entry.action.setImage(renderKey(entry.settings, this.usage.state)).catch((e) => log.warn(`setImage: ${e}`));
 	}
 
 	drawAll() {
@@ -37,7 +35,7 @@ class UsageAction extends SingletonAction {
 		const entry = { action: ev.action, settings: normalize(ev.payload.settings) };
 		this.visible.set(ev.action.id, entry);
 		this.draw(entry);
-		this.poller.start();
+		this.usage.start();
 		this.redrawTimer ??= setInterval(() => this.drawAll(), REDRAW_INTERVAL_MS);
 	}
 
@@ -45,7 +43,7 @@ class UsageAction extends SingletonAction {
 		this.visible.delete(ev.action.id);
 		this.pressedAt.delete(ev.action.id);
 		if (this.visible.size === 0) {
-			this.poller.stop();
+			this.usage.stop();
 			clearInterval(this.redrawTimer);
 			this.redrawTimer = null;
 		}
@@ -69,8 +67,8 @@ class UsageAction extends SingletonAction {
 		if (!entry) return;
 
 		if (downAt && Date.now() - downAt >= LONG_PRESS_MS) {
-			await this.poller.refresh();
-			if (this.poller.state.error) await ev.action.showAlert();
+			await this.usage.refresh();
+			if (this.usage.state.error) await ev.action.showAlert();
 			else await ev.action.showOk();
 			return;
 		}
