@@ -179,6 +179,10 @@ function renderBoth(s, data) {
 	);
 }
 
+/** Data older than this is treated as stale: the rings turn grey. */
+export const STALE_AFTER_MS = 30 * 60_000;
+const STALE_COLOR = "#777777";
+
 /** Small red dot when the last read failed and the key shows older data. */
 const staleDot = () => `<circle cx="134" cy="10" r="5" fill="#E5484D"/>`;
 
@@ -188,8 +192,10 @@ const staleDot = () => `<circle cx="134" cy="10" r="5" fill="#E5484D"/>`;
  * @returns {string} data URL for setImage
  */
 export function renderKey(settings, state) {
-	const s = normalize(settings);
 	const { data, error, loading } = state;
+	let s = normalize(settings);
+	// Stale data (no status line update for a while): grey out the rings, keep the numbers.
+	if (data && Date.now() - data.fetchedAt > STALE_AFTER_MS) s = { ...s, color5h: STALE_COLOR, color7d: STALE_COLOR };
 	let svg;
 
 	if (!data) {
