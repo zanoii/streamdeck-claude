@@ -180,7 +180,7 @@ function renderBoth(s, data) {
 }
 
 /** Data older than this is treated as stale: the rings turn grey. */
-export const STALE_AFTER_MS = 30 * 60_000;
+export const STALE_AFTER_MS = 15 * 60_000;
 const STALE_COLOR = "#777777";
 
 /** Small red dot when the last read failed and the key shows older data. */

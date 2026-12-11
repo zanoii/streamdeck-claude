@@ -13,7 +13,7 @@ I didn't like the ones in Stream Deck plugin store as they either didn't work pr
 - **Colors:** custom colors for the 5h ring, the 7d ring, the ring track, the key background and the text.
 - Shows time left until each window resets (can be turned off).
 - A red dot in the corner means the last read failed and the key is showing older data.
-- Grey rings mean the data is more than 30 minutes old. Claude Code only updates the file when it gets a response, so the rings turn grey when Claude has been idle for a while.
+- Grey rings mean the data is more than 15 minutes old. Claude Code only updates the file when it gets a response, so the rings turn grey when Claude has been idle for a while.
 
 ## Requirements
 
